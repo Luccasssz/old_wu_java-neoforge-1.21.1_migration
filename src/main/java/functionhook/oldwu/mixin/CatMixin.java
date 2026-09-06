@@ -3,14 +3,17 @@ package functionhook.oldwu.mixin;
 import java.util.Set;
 
 import functionhook.oldwu.accessor.AiGoalsHolder;
+import functionhook.oldwu.cat.CatLeveling;
 import functionhook.oldwu.cat.CatMatingLogic;
 import functionhook.oldwu.cat.CatPartners;
 import functionhook.oldwu.cat.CatState;
 import functionhook.oldwu.cat.GoodCatLogic;
+import functionhook.oldwu.item.CatFoodItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -85,6 +88,8 @@ public abstract class CatMixin implements AiGoalsHolder {
         entityData.define(CatPartners.HITGROUND_COOLDOWN, 0);
         entityData.define(CatPartners.HITGROUND_ANIM_TICK, 0);
         entityData.define(CatPartners.WAS_MAODIE, false);
+        entityData.define(CatPartners.LEVEL, CatLeveling.BASE_LEVEL);
+        entityData.define(CatPartners.EXP, 0);
     }
 
     @Inject(method = "customServerAiStep", at = @At("TAIL"))
@@ -144,27 +149,114 @@ public abstract class CatMixin implements AiGoalsHolder {
         }
     }
 
+    // 等级持久化（未升级即 Lv1 时仍存储，保证数值稳定）
+    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    private void oldwu_saveLevel(CompoundTag compound, CallbackInfo ci) {
+        Cat self = (Cat) (Object) this;
+        compound.putInt("oldwu_level", CatPartners.getLevel(self));
+    }
+
+    @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
+    private void oldwu_loadLevel(CompoundTag compound, CallbackInfo ci) {
+        Cat self = (Cat) (Object) this;
+        int level = compound.contains("oldwu_level") ? compound.getInt("oldwu_level") : CatLeveling.BASE_LEVEL;
+        CatLeveling.setLevel(self, level);
+    }
+
+    // 经验持久化
+    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    private void oldwu_saveExp(CompoundTag compound, CallbackInfo ci) {
+        Cat self = (Cat) (Object) this;
+        compound.putInt("oldwu_exp", CatPartners.getExp(self));
+    }
+
+    @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
+    private void oldwu_loadExp(CompoundTag compound, CallbackInfo ci) {
+        Cat self = (Cat) (Object) this;
+        CatLeveling.setExp(self, compound.getInt("oldwu_exp"));
+    }
+
     /**
-     * 驯服拦截与好猫值提升：
+     * 驯服拦截、喂鱼经验与猫粮喂养：
      * <ul>
-     *   <li>好猫值 &lt; 40（坏猫/键帽）无法被驯服——喂生鳕鱼/生鲑鱼时直接返回 PASS（不消耗、不挥臂）。</li>
-     *   <li>本次交互完成驯服时好猫值 +10。</li>
+     *   <li>猫粮：仅已驯服猫可喂（回血 + 大量经验），未驯服猫返回 PASS（不消耗、不挥臂）。</li>
+     *   <li>已驯服猫喂生/熟鳕鱼与鲑鱼：获得对应经验（仅服务端结算，客户端返回 SUCCESS 触发挥臂）。</li>
+     *   <li>好猫值 &lt; 40（坏猫/键帽）无法被驯服——喂鱼时直接返回 PASS（不消耗、不挥臂）。</li>
+     *   <li>本次交互完成驯服时好猫值 +10（见 {@link #oldwu_applyTameBoost}）。</li>
      * </ul>
      */
     @Inject(method = "mobInteract", at = @At("HEAD"), cancellable = true)
     private void oldwu_interceptTame(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
         Cat self = (Cat) (Object) this;
         this.oldwuWasTameBeforeInteract = self.isTame();
-        if (self.isTame()) {
-            return;
-        }
         ItemStack stack = player.getItemInHand(hand);
-        if (!stack.is(Items.COD) && !stack.is(Items.SALMON)) {
+
+        // 猫粮：仅已驯服猫可喂（回血 + 大量经验）；未驯服/键帽/坏猫无法喂食而放行
+        if (stack.getItem() instanceof CatFoodItem catFood) {
+            if (!self.isTame()) {
+                cir.setReturnValue(InteractionResult.PASS);
+                return;
+            }
+            if (self.level().isClientSide()) {
+                cir.setReturnValue(InteractionResult.SUCCESS);
+                return;
+            }
+            catFood.feed(self);
+            consumeFish(player, stack);
+            playEatSound(self);
+            cir.setReturnValue(InteractionResult.SUCCESS);
             return;
         }
+
+        int fishExp = fishExp(stack);
+        if (fishExp <= 0) {
+            // 不是鱼（鳕鱼/鲑鱼），走原版逻辑
+            return;
+        }
+
+        // 已驯服猫：喂鱼获得经验（仅服务端处理；客户端返回 SUCCESS 触发挥臂）
+        if (self.isTame()) {
+            if (self.level().isClientSide()) {
+                cir.setReturnValue(InteractionResult.SUCCESS);
+                return;
+            }
+            CatLeveling.addExp(self, fishExp);
+            consumeFish(player, stack);
+            playEatSound(self);
+            cir.setReturnValue(InteractionResult.SUCCESS);
+            return;
+        }
+
+        // 未驯服猫：好猫值 <40（坏猫/键帽）无法驯服 → 不加经验，直接放行不消耗
         if (GoodCatLogic.getGoodValue(self) < GoodCatLogic.BAD_THRESHOLD) {
             cir.setReturnValue(InteractionResult.PASS);
         }
+    }
+
+    /** 判断手持物品是否为可投喂的鱼，并返回对应经验值（非鱼返回 0）。 */
+    @Unique
+    private static int fishExp(ItemStack stack) {
+        if (stack.is(Items.COD) || stack.is(Items.SALMON)) {
+            return CatLeveling.RAW_FISH_EXP;
+        }
+        if (stack.is(Items.COOKED_COD) || stack.is(Items.COOKED_SALMON)) {
+            return CatLeveling.COOKED_FISH_EXP;
+        }
+        return 0;
+    }
+
+    /** 消耗一条鱼（创造模式不消耗）。 */
+    @Unique
+    private static void consumeFish(Player player, ItemStack stack) {
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+    }
+
+    /** 播放吃鱼音效。 */
+    @Unique
+    private static void playEatSound(Cat cat) {
+        cat.level().playSound(null, cat, SoundEvents.GENERIC_EAT, cat.getSoundSource(), 1.0F, 1.0F);
     }
 
     @Inject(method = "mobInteract", at = @At("TAIL"))

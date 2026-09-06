@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "f": {
+      "tag": "minecraft:fishes"
+    },
+    "b": {
+      "item": "minecraft:bone"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "pattern": [
+    "ffb",
+    "ggg"
+  ],
+  "result": {
+    "id": "old_wu_java:catfood2"
+  }
+}

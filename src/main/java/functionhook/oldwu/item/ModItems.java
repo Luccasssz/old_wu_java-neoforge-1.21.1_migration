@@ -51,6 +51,38 @@ public final class ModItems {
                             Component.literal("生产日期：2018/1/1"),
                             Component.literal("保质期：2008/1/1"))))));
 
+    public static final DeferredHolder<Item, CatFoodItem> CATFOOD1 =
+            ITEMS.register("catfood1", () -> new CatFoodItem(new Item.Properties()
+                    .stacksTo(64)
+                    .component(DataComponents.LORE, new ItemLore(List.of(
+                            Component.literal("喂食已驯服的猫"),
+                            Component.literal("回复 6 点生命 · 获得 200 点经验")))),
+                    CatFoodItem.FoodType.NORMAL));
+
+    public static final DeferredHolder<Item, CatFoodItem> CATFOOD2 =
+            ITEMS.register("catfood2", () -> new CatFoodItem(new Item.Properties()
+                    .stacksTo(64)
+                    .component(DataComponents.LORE, new ItemLore(List.of(
+                            Component.literal("喂食已驯服的猫"),
+                            Component.literal("回复 12 点生命 · 获得 550 点经验")))),
+                    CatFoodItem.FoodType.ADVANCED));
+
+    public static final DeferredHolder<Item, CatFoodItem> CATFOOD3 =
+            ITEMS.register("catfood3", () -> new CatFoodItem(new Item.Properties()
+                    .stacksTo(64)
+                    .component(DataComponents.LORE, new ItemLore(List.of(
+                            Component.literal("喂食已驯服的猫"),
+                            Component.literal("回复 20 点生命 · 获得 1500 点经验")))),
+                    CatFoodItem.FoodType.SUPREME));
+
+    public static final DeferredHolder<Item, CatFoodItem> CATFOOD_CREATE =
+            ITEMS.register("catfood_create", () -> new CatFoodItem(new Item.Properties()
+                    .stacksTo(64)
+                    .component(DataComponents.LORE, new ItemLore(List.of(
+                            Component.literal("喂食已驯服的猫"),
+                            Component.literal("回复 10000 点生命 · 经验无限（直接升满级）")))),
+                    CatFoodItem.FoodType.CREATIVE));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MOD_TAB =
             CREATIVE_MODE_TABS.register("old_wu", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.old_wu_java.old_wu"))
@@ -60,6 +92,10 @@ public final class ModItems {
                         output.accept(DAGOUJIAO.get());
                         output.accept(GOUNAI.get());
                         output.accept(CHUNQIU_CHANG.get());
+                        output.accept(CATFOOD1.get());
+                        output.accept(CATFOOD2.get());
+                        output.accept(CATFOOD3.get());
+                        output.accept(CATFOOD_CREATE.get());
                         output.accept(ModBlocks.MIRROR_ITEM.get());
                     })
                     .build());

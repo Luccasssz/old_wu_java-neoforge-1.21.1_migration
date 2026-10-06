@@ -4,7 +4,9 @@ import functionhook.oldwu.cat.CatMatingLogic;
 import functionhook.oldwu.cat.CatPartners;
 import functionhook.oldwu.cat.CatState;
 import functionhook.oldwu.cat.GoodCatLogic;
+import functionhook.oldwu.audio.CatAudio;
 import functionhook.oldwu.block.ModBlocks;
+import functionhook.oldwu.cat.MaodieLogic;
 import functionhook.oldwu.effect.ModEffects;
 import functionhook.oldwu.entity.ModEntityTypes;
 import functionhook.oldwu.item.GounaiDrinkTracker;
@@ -14,6 +16,7 @@ import functionhook.oldwu.sound.ModSounds;
 import functionhook.oldwu.attribute.ModAttributes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.Cat;
@@ -22,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,7 +49,22 @@ public final class Old_Wu_java {
         GounaiDrinkTracker.ATTACHMENT_TYPES.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(Old_Wu_java::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(Old_Wu_java::onEntityInteractSpecific);
+        NeoForge.EVENT_BUS.addListener(Old_Wu_java::onEntityLeaveLevel);
         LOGGER.info("Loaded Old Wu Java NeoForge port");
+    }
+
+    /**
+     * 实体卸载/移除时的清理：删除音频节流记录、移除残留的 Boss 血条。
+     *
+     * <p>Boss 血条原先只在 {@code die()} 时清理，若耄耋是被卸载（玩家走远、区块卸载、换维度）
+     * 而不是被打死，血条会一直挂在客户端屏幕上直到重登；这里补上这条生命周期路径。
+     * <p>音频节流表 {@link CatAudio} 以猫的 UUID 为键，若不清理由此只增不减。
+     */
+    private static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
+        if (event.getLevel() instanceof ServerLevel && event.getEntity() instanceof Cat cat) {
+            CatAudio.forget(cat);
+            MaodieLogic.removeBossBar(cat);
+        }
     }
 
     public static ResourceLocation id(String path) {

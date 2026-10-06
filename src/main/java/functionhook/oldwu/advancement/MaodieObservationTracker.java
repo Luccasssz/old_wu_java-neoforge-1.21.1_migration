@@ -16,6 +16,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** Counts two separate, server-side spyglass observations of a maodie. */
@@ -26,6 +27,12 @@ public final class MaodieObservationTracker {
     private static final Map<UUID, ObservationState> STATES = new HashMap<>();
 
     private MaodieObservationTracker() {
+    }
+
+    /** 玩家退出时清理其观测状态，避免 {@code STATES} 随历史玩家数只增不减。 */
+    @SubscribeEvent
+    public static void onPlayerLeave(PlayerEvent.PlayerLoggedOutEvent event) {
+        STATES.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent

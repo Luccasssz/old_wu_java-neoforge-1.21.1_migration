@@ -3,11 +3,15 @@ package functionhook.oldwu.mixin;
 import java.util.Set;
 
 import functionhook.oldwu.accessor.AiGoalsHolder;
+import functionhook.oldwu.accessor.MobAiAccessor;
 import functionhook.oldwu.cat.CatLeveling;
 import functionhook.oldwu.cat.CatMatingLogic;
 import functionhook.oldwu.cat.CatPartners;
 import functionhook.oldwu.cat.CatState;
 import functionhook.oldwu.cat.GoodCatLogic;
+import functionhook.oldwu.cat.traffic.TrafficChaseGoal;
+import functionhook.oldwu.cat.traffic.TrafficPulseTraffic.ContactOwner;
+import functionhook.oldwu.cat.traffic.TrafficPulseTraffic.Contacts;
 import functionhook.oldwu.item.CatFoodItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,6 +27,7 @@ import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.fml.ModList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,7 +36,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Cat.class)
-public abstract class CatMixin implements AiGoalsHolder {
+public abstract class CatMixin implements AiGoalsHolder, ContactOwner {
     /** 驯服交互前是否已驯服（用于判断本次交互是否完成驯服）。 */
     @Unique
     private boolean oldwuWasTameBeforeInteract;
@@ -41,6 +46,17 @@ public abstract class CatMixin implements AiGoalsHolder {
     private Set<WrappedGoal> oldwuSavedAiGoals;
     @Unique
     private Set<WrappedGoal> oldwuSavedAiTargetGoals;
+
+    @Unique
+    private Contacts oldwuTrafficContacts;
+
+    @Override
+    public Contacts oldwu_trafficContacts() {
+        if (oldwuTrafficContacts == null) {
+            oldwuTrafficContacts = new Contacts();
+        }
+        return oldwuTrafficContacts;
+    }
 
     @Override
     public Set<WrappedGoal> oldwu_getSavedAiGoals() {
@@ -97,6 +113,14 @@ public abstract class CatMixin implements AiGoalsHolder {
         Cat self = (Cat) (Object) this;
         if (self.level() instanceof ServerLevel level) {
             CatMatingLogic.tick(level, self);
+        }
+    }
+
+    @Inject(method = "registerGoals", at = @At("TAIL"))
+    private void oldwu_registerTrafficGoal(CallbackInfo ci) {
+        if (ModList.get().isLoaded("heishan_traffic")) {
+            Cat cat = (Cat) (Object) this;
+            ((MobAiAccessor) (Object) cat).oldwu_getGoalSelector().addGoal(3, new TrafficChaseGoal(cat));
         }
     }
 

@@ -1,13 +1,16 @@
 {
   "required": true,
   "package": "functionhook.oldwu.client.mixin",
+  "plugin": "functionhook.oldwu.client.traffic.TrafficPulseMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [
     "LivingEntityRendererMixin",
     "CatRendererMixin",
     "EntityRendererMixin",
     "CatCollarLayerMixin",
-    "HudHeartMixin"
+    "HudHeartMixin",
+    "TrafficPulseNetworkMixin",
+    "TrafficPulseWorldRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import functionhook.oldwu.cat.traffic.TrafficPulseTraffic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -167,6 +168,10 @@ public final class CatMatingLogic {
 
 		if (CatPartners.getState(cat) == CatState.FLAT) {
 			flatTick(cat);
+			return;
+		}
+
+		if (TrafficPulseTraffic.tryImpact(cat)) {
 			return;
 		}
 

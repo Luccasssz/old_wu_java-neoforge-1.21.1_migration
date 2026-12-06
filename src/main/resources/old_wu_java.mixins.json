@@ -5,6 +5,7 @@
   "mixins": [
     "BattleCollisionMixin",
     "CatMixin",
+    "CatVoiceMixin",
     "EffectCommandsMixin",
     "EternalEffectMixin",
     "MobMixin",

@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 public final class TrafficPulseTraffic {
     private static final double FLAT_SPEED = 60.0 / 3.6;
     private static final double CHASE_WIDTH = 6;
-    private static final double NOTICE_SECONDS = 1.0;
+    private static final double NOTICE_SECONDS = 1.6;
     private static final long FRAME_MAX_AGE_NANOS = 200_000_000L;
     private static volatile Frame latest;
 
@@ -27,6 +27,10 @@ public final class TrafficPulseTraffic {
 
     public static void clear() {
         latest = null;
+    }
+
+    public static boolean canHandleImpact(Cat cat) {
+        return !vehicles(cat).isEmpty();
     }
 
     private static List<Vehicle> vehicles(Cat cat) {
@@ -45,6 +49,7 @@ public final class TrafficPulseTraffic {
         }
         var catBounds = cat.getBoundingBox();
         Vec3 center = catBounds.getCenter();
+        Contacts contacts = ((ContactOwner) cat).oldwu_trafficContacts();
         boolean newLightHit = false;
         boolean forceFlat = false;
         for (Vehicle vehicle : vehicles) {
@@ -55,7 +60,7 @@ public final class TrafficPulseTraffic {
                 forceFlat = true;
                 break;
             }
-            newLightHit |= ((ContactOwner) cat).oldwu_trafficContacts().touch(vehicle.id, cat.tickCount);
+            newLightHit |= contacts.touch(vehicle.id, cat.tickCount);
         }
         if (!newLightHit && !forceFlat) {
             return false;
@@ -87,7 +92,7 @@ public final class TrafficPulseTraffic {
             if (Math.abs(cat.getY() - deckY) > 1.5) {
                 continue;
             }
-            double horizontalSpeed = vehicle.speed * Math.sqrt(1 - vehicle.slope * vehicle.slope);
+            double horizontalSpeed = vehicle.speed / Math.hypot(1, vehicle.slope);
             double untilFront = (along - vehicle.body.halfLength) / horizontalSpeed;
             double untilRear = (along + vehicle.body.halfLength) / horizontalSpeed;
             if (untilFront > NOTICE_SECONDS || untilRear <= 0) {
@@ -98,7 +103,8 @@ public final class TrafficPulseTraffic {
                 bestScore = score;
                 Vec3 lane = vehicle.position.add(along * vehicle.forwardX, along * vehicle.slope,
                     along * vehicle.forwardZ);
-                approach = new Approach(vehicle.id, lane, across - vehicle.body.halfWidth, untilFront, untilRear);
+                approach = new Approach(vehicle.id, lane, across - vehicle.body.halfWidth, horizontalSpeed,
+                    untilFront, untilRear);
             }
         }
         return approach;
@@ -106,7 +112,8 @@ public final class TrafficPulseTraffic {
 
     private record Frame(MinecraftServer server, long receivedAt, List<Vehicle> vehicles) {}
 
-    record Approach(VehicleId vehicleId, Vec3 lane, double distanceToSide, double untilFront, double untilRear) {
+    record Approach(VehicleId vehicleId, Vec3 lane, double distanceToSide, double horizontalSpeed,
+                    double untilFront, double untilRear) {
         double timeAt(double fractionAlongBody) {
             return Mth.lerp(fractionAlongBody, untilFront, untilRear);
         }

@@ -10,7 +10,9 @@
     "CatCollarLayerMixin",
     "HudHeartMixin",
     "TrafficPulseNetworkMixin",
-    "TrafficPulseWorldRendererMixin"
+    "TrafficPulseWorldRendererMixin",
+    "TrafficPulse075RendererMixin",
+    "TrafficPulse075ImpactMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.animal.Cat;
 
 import functionhook.oldwu.cat.CatState;
@@ -16,7 +17,7 @@ import functionhook.oldwu.sound.ModSounds;
  *   <li>愤怒/配对：laowu 系列（随机）</li>
  *   <li>战斗：50% ha 系列、50% laowu 系列（随机）</li>
  *   <li>回血：recovery 系列（随机）</li>
- *   <li>普通/压扁：不播放模组音频（压扁还会通过 mixin 屏蔽原版音效）</li>
+ *   <li>压扁：进入状态时播放一声原版受伤猫叫</li>
  * </ul>
  * 同一只猫同一状态的两次播放间隔不小于该状态对应的 {@link #minIntervalTicks}，
  * 保证上一段音频基本播完再播下一段、不重叠。
@@ -32,7 +33,19 @@ public final class CatAudio {
 	}
 
 	public static void playStateSound(Cat cat, CatState state) {
+		if (state == CatState.FLAT) {
+			cat.playSound(SoundEvents.CAT_HURT, 1.0F, 1.0F);
+			return;
+		}
 		playSound(cat, pickStateSound(cat, state), state);
+	}
+
+	public static float voicePitch(Cat cat) {
+		// The saved UUID supplies a stable voice without adding save data or consuming gameplay RNG.
+		UUID id = cat.getUUID();
+		long sample = (id.getMostSignificantBits() ^ id.getLeastSignificantBits()) >>> 40;
+		float individualPitch = 0.85F + 0.30F * (sample / 16777215.0F);
+		return cat.isBaby() ? individualPitch * 1.5F : individualPitch;
 	}
 
 	/** Maodie attack and paper-tube sound, using the existing ha subtitle series. */
@@ -53,7 +66,7 @@ public final class CatAudio {
 		lastTicks.put(state, cat.tickCount);
 
 		// 以猫实体为声源播放，声音随猫移动并按其位置衰减
-		cat.level().playSound(null, cat, sound, cat.getSoundSource(), 1.0F, 1.0F);
+		cat.level().playSound(null, cat, sound, cat.getSoundSource(), 1.0F, voicePitch(cat));
 	}
 
 	private static int minIntervalTicks(CatState state) {

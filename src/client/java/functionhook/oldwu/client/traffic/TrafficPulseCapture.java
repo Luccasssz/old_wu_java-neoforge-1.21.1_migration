@@ -64,6 +64,10 @@ public final class TrafficPulseCapture {
         }
     }
 
+    public static boolean isCapturing() {
+        return current != null;
+    }
+
     public static void capture(double x, double y, double z, double forwardX, double forwardZ, double slope,
                                double distance, double boundary, float strength, Enum<?> vehicle) {
         // Match the near-model pass before its frustum check, so turning the camera cannot erase a car.
@@ -76,7 +80,17 @@ public final class TrafficPulseCapture {
         if (horizontalLength > 0.001) {
             var id = new VehicleId(current.networkId, current.streamIndex, current.seed);
             current.cars.put(id, new Sample(new Vec3(x, y, z), forwardX / horizontalLength,
-                forwardZ / horizontalLength, slope, current.routeTime, bodyOf(vehicle.name())));
+                forwardZ / horizontalLength, slope, current.routeTime, bodyOf(vehicle.name()), null));
+        }
+    }
+
+    public static void captureSimulated(long id, double speed, double x, double y, double z,
+                                        double forwardX, double forwardZ, double slope, Body body) {
+        double horizontalLength = Math.hypot(forwardX, forwardZ);
+        if (Double.isFinite(speed) && speed >= 0 && horizontalLength > 0.001) {
+            var key = new VehicleId(current.networkId, current.streamIndex, id);
+            current.cars.put(key, new Sample(new Vec3(x, y, z), forwardX / horizontalLength,
+                forwardZ / horizontalLength, slope, 0, body, speed));
         }
     }
 
@@ -87,23 +101,31 @@ public final class TrafficPulseCapture {
             return;
         }
         var motion = new ArrayList<Vehicle>();
-        if (previous != null && previous.networkId == frame.networkId && previous.server == frame.server
-            && previous.level == frame.level) {
-            double elapsed = frame.seconds - previous.seconds;
-            if (elapsed > 0 && elapsed <= 0.2) {
-                frame.cars.forEach((key, car) -> {
-                    Sample before = previous.cars.get(key);
-                    // A looping, reloaded or reassigned slot must not sweep across its teleport.
-                    if (before != null && Math.abs(car.routeTime - before.routeTime - elapsed) < 0.0001) {
-                        double speed = car.position.distanceTo(before.position) / elapsed;
-                        if (speed >= 0.3 && Double.isFinite(speed)) {
-                            motion.add(new Vehicle(key, before.position, car.position, car.forwardX, car.forwardZ,
-                                car.slope, speed, car.body));
-                        }
-                    }
-                });
+        Frame last = previous != null && previous.networkId == frame.networkId && previous.server == frame.server
+            && previous.level == frame.level ? previous : null;
+        frame.cars.forEach((key, car) -> {
+            Sample before = last == null ? null : last.cars.get(key);
+            double speed;
+            Vec3 from;
+            if (car.simulatedSpeed != null) {
+                speed = car.simulatedSpeed;
+                // Do not sweep across a jump after a missed render or a simulation reset.
+                from = before != null && frame.tick - last.tick <= 4
+                    && car.position.closerThan(before.position, 4 + speed * 0.2) ? before.position : car.position;
+            } else {
+                double elapsed = last == null ? 0 : frame.seconds - last.seconds;
+                // A looping or reassigned slot must not sweep across its teleport.
+                if (before == null || elapsed <= 0 || elapsed > 0.2
+                    || Math.abs(car.routeTime - before.routeTime - elapsed) >= 0.0001) {
+                    return;
+                }
+                from = before.position;
+                speed = car.position.distanceTo(from) / elapsed;
             }
-        }
+            if (speed >= 0.3 && Double.isFinite(speed)) {
+                motion.add(new Vehicle(key, from, car.position, car.forwardX, car.forwardZ, car.slope, speed, car.body));
+            }
+        });
         TrafficPulseTraffic.publish(frame.server, motion);
         previous = frame;
     }
@@ -122,7 +144,7 @@ public final class TrafficPulseCapture {
         }
     }
 
-    private static Body bodyOf(String vehicle) {
+    static Body bodyOf(String vehicle) {
         // Rounded bounds from the 0.5.6 near models, including both pieces of a container truck.
         return switch (vehicle) {
             case "BUS" -> new Body(6.18, 1.66, 3.34, true);
@@ -158,5 +180,6 @@ public final class TrafficPulseCapture {
         }
     }
 
-    private record Sample(Vec3 position, double forwardX, double forwardZ, double slope, double routeTime, Body body) {}
+    private record Sample(Vec3 position, double forwardX, double forwardZ, double slope, double routeTime, Body body,
+                          Double simulatedSpeed) {}
 }

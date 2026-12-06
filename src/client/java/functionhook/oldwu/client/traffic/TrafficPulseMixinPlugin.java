@@ -14,8 +14,10 @@ public final class TrafficPulseMixinPlugin implements IMixinConfigPlugin {
             return true;
         }
         var mods = FMLLoader.getLoadingModList();
+        String version = mixinClassName.startsWith("functionhook.oldwu.client.mixin.TrafficPulse075")
+            ? "0.7.5" : "0.5.6";
         return mods != null && mods.getMods().stream().anyMatch(mod ->
-            mod.getModId().equals("heishan_traffic") && mod.getVersion().toString().equals("0.5.6"));
+            mod.getModId().equals("heishan_traffic") && mod.getVersion().toString().equals(version));
     }
 
     @Override

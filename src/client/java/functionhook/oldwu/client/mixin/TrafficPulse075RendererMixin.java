@@ -1,0 +1,39 @@
+package functionhook.oldwu.client.mixin;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import functionhook.oldwu.client.traffic.TrafficPulse075Access;
+import functionhook.oldwu.client.traffic.TrafficPulseCapture;
+import net.minecraft.core.BlockPos;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Pseudo
+@Mixin(targets = "heishan.traffic.WorldVehicleRenderer", remap = false)
+abstract class TrafficPulse075RendererMixin {
+    @Inject(method = "draw", at = @At("HEAD"))
+    private void oldwu_beginFrame(@Coerce Object context, @Coerce Object network, @Coerce Object camera,
+                                  double near, double far, boolean occupants, CallbackInfo ci) {
+        TrafficPulseCapture.begin();
+        TrafficPulseCapture.nextStream(network);
+    }
+
+    @Inject(method = "draw", at = @At("RETURN"))
+    private void oldwu_endFrame(CallbackInfo ci) {
+        TrafficPulseCapture.end();
+    }
+
+    // Keep the renderer's range, strength and chunk checks, but sample cars behind the camera too.
+    @Inject(method = "lambda$draw$0", at = @At(value = "INVOKE", ordinal = 0, target =
+        "Lheishan/traffic/VehicleRenderContext;frustum()Lnet/minecraft/client/renderer/culling/Frustum;"))
+    private void oldwu_captureCar(@Coerce Object camera, double boundary, @Coerce Object context,
+                                  BlockPos.MutableBlockPos lightPos, PoseStack matrices, @Coerce Object car,
+                                  double distance, CallbackInfo ci) {
+        if (TrafficPulseCapture.isCapturing()) {
+            TrafficPulse075Access.capture(car);
+        }
+    }
+}

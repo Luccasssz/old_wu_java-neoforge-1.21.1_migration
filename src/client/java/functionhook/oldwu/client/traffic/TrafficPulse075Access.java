@@ -4,7 +4,7 @@ import functionhook.oldwu.Old_Wu_java;
 import functionhook.oldwu.cat.traffic.TrafficPulseTraffic.Body;
 import java.lang.reflect.Field;
 
-/** Read the package-private 0.7.5 simulation without requiring TrafficPulse on the build classpath. */
+/** Read the package-private vehicle simulation without requiring TrafficPulse on the build classpath. */
 public final class TrafficPulse075Access {
     private static Layout layout;
     private static boolean unavailable;
@@ -40,7 +40,7 @@ public final class TrafficPulse075Access {
                 layout.fx.getDouble(pose), layout.fz.getDouble(pose), layout.slope.getDouble(pose), body);
         } catch (ReflectiveOperationException | RuntimeException error) {
             unavailable = true;
-            Old_Wu_java.LOGGER.warn("Could not read TrafficPulse 0.7.5 vehicle data", error);
+            Old_Wu_java.LOGGER.warn("Could not read TrafficPulse vehicle data", error);
         }
     }
 

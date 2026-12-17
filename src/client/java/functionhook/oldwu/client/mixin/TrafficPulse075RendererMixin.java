@@ -15,24 +15,42 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "heishan.traffic.WorldVehicleRenderer", remap = false)
 abstract class TrafficPulse075RendererMixin {
-    @Inject(method = TrafficPulseHooks.SIMULATED_DRAW, at = @At("HEAD"))
+    @Inject(method = TrafficPulseHooks.SIMULATED_DRAW, at = @At("HEAD"), require = 0)
     private void oldwu_beginFrame(@Coerce Object context, @Coerce Object network, @Coerce Object camera,
                                   double near, double far, boolean occupants, CallbackInfo ci) {
         TrafficPulseCapture.begin();
         TrafficPulseCapture.nextStream(network);
     }
 
-    @Inject(method = TrafficPulseHooks.SIMULATED_DRAW, at = @At("RETURN"))
+    @Inject(method = TrafficPulseHooks.SIMULATED_DRAW_WITH_PARKING, at = @At("HEAD"), require = 0)
+    private void oldwu_beginFrameWithParking(@Coerce Object context, @Coerce Object network, @Coerce Object camera,
+                                            double boundary, double vanillaRange, boolean lightsOn, boolean parking,
+                                            boolean traffic, CallbackInfo ci) {
+        TrafficPulseCapture.begin();
+        TrafficPulseCapture.nextStream(network);
+    }
+
+    @Inject(method = {TrafficPulseHooks.SIMULATED_DRAW, TrafficPulseHooks.SIMULATED_DRAW_WITH_PARKING}, at = @At("RETURN"))
     private void oldwu_endFrame(CallbackInfo ci) {
         TrafficPulseCapture.end();
     }
 
     // Keep the renderer's range, strength and chunk checks, but sample cars behind the camera too.
     @Inject(method = TrafficPulseHooks.SIMULATED_CAR,
-        at = @At(value = "INVOKE", ordinal = 0, target = TrafficPulseHooks.FRUSTUM))
+        at = @At(value = "INVOKE", ordinal = 0, target = TrafficPulseHooks.FRUSTUM), require = 0)
     private void oldwu_captureCar(@Coerce Object camera, double boundary, @Coerce Object context,
                                   BlockPos.MutableBlockPos lightPos, PoseStack matrices, @Coerce Object car,
                                   double distance, CallbackInfo ci) {
+        if (TrafficPulseCapture.isCapturing()) {
+            TrafficPulse075Access.capture(car);
+        }
+    }
+
+    @Inject(method = TrafficPulseHooks.SIMULATED_CAR_WITH_PARKING,
+        at = @At(value = "INVOKE", ordinal = 0, target = TrafficPulseHooks.FRUSTUM), require = 0)
+    private void oldwu_captureCarWithParking(boolean traffic, @Coerce Object camera, double boundary,
+                                            @Coerce Object context, BlockPos.MutableBlockPos lightPos,
+                                            PoseStack matrices, @Coerce Object car, double distance, CallbackInfo ci) {
         if (TrafficPulseCapture.isCapturing()) {
             TrafficPulse075Access.capture(car);
         }

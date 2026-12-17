@@ -17,6 +17,7 @@ import functionhook.oldwu.client.model.GroomingCatModel;
 import functionhook.oldwu.client.model.HitGroundCatBabyModel;
 import functionhook.oldwu.client.model.HitGroundCatModel;
 import functionhook.oldwu.client.render.CatStateModelHolder;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.CatRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -69,7 +70,7 @@ public abstract class CatRendererMixin implements CatStateModelHolder {
         this.oldwuFlatModel = new FlatCatModel(context.bakeLayer(FlatCatModel.LAYER_LOCATION));
         this.oldwuFlatBabyModel = new FlatCatBabyModel(context.bakeLayer(FlatCatBabyModel.LAYER_LOCATION));
         this.oldwuGroomingModel = new GroomingCatModel(context.bakeLayer(GroomingCatModel.LAYER_LOCATION));
-        this.oldwuGroomingBabyModel = new GroomingCatBabyModel(context.bakeLayer(GroomingCatModel.LAYER_LOCATION));
+        this.oldwuGroomingBabyModel = new GroomingCatBabyModel(context.bakeLayer(ModelLayers.CAT));
         this.oldwuHitGroundModel = new HitGroundCatModel(context.bakeLayer(HitGroundCatModel.LAYER_LOCATION));
         this.oldwuHitGroundBabyModel = new HitGroundCatBabyModel(context.bakeLayer(HitGroundCatBabyModel.LAYER_LOCATION));
     }

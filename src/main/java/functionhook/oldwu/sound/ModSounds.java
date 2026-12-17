@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import java.util.List;
 import java.util.function.Supplier;
 
 /** Deferred NeoForge registration for the upstream sound series. */
@@ -57,6 +58,34 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> DAGOU_10 = registerSound("dagou_10");
     public static final DeferredHolder<SoundEvent, SoundEvent> DAGOU_11_RE = registerSound("dagou_11_re");
     public static final DeferredHolder<SoundEvent, SoundEvent> DOG_LAUNCH = registerSound("dog_launch");
+
+    private static final List<PhoneTrack> PHONE_TRACKS = List.of(
+            phoneTrack("1_1", 107), phoneTrack("1_2", 108), phoneTrack("1_3", 95),
+            phoneTrack("1_4", 96), phoneTrack("1_5", 133),
+            phoneTrack("2_1", 46), phoneTrack("2_2", 45), phoneTrack("2_3", 43),
+            phoneTrack("2_4", 49), phoneTrack("2_5", 64), phoneTrack("2_6", 45),
+            phoneTrack("2_7", 38), phoneTrack("2_8", 28), phoneTrack("2_9", 23),
+            phoneTrack("3_1", 91), phoneTrack("3_2", 109), phoneTrack("3_3", 256),
+            phoneTrack("3_4", 91), phoneTrack("3_5", 100)
+    );
+
+    private record PhoneTrack(DeferredHolder<SoundEvent, SoundEvent> sound, int durationTicks) {}
+
+    private static PhoneTrack phoneTrack(String suffix, int durationTicks) {
+        return new PhoneTrack(registerSound("laowu_phone_" + suffix), durationTicks);
+    }
+
+    public static int phoneAudioCount() {
+        return PHONE_TRACKS.size();
+    }
+
+    public static SoundEvent phoneAudio(int index) {
+        return PHONE_TRACKS.get(index).sound().get();
+    }
+
+    public static int phoneAudioDuration(int index) {
+        return PHONE_TRACKS.get(index).durationTicks();
+    }
 
     private ModSounds() {}
 

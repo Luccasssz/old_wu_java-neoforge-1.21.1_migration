@@ -11,7 +11,6 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,6 +29,12 @@ public final class ModItems {
 
     public static final DeferredHolder<Item, Item> DAGOUJIAO =
             ITEMS.register("dagoujiao", () -> new Item(new Item.Properties().stacksTo(64)));
+
+    public static final DeferredHolder<Item, LaowuPhoneItem> LAOWU_PHONE =
+            ITEMS.register("laowu_phone", () -> new LaowuPhoneItem(new Item.Properties().stacksTo(1)
+                    .component(DataComponents.LORE, new ItemLore(List.of(
+                            Component.literal("老吴牌手机"),
+                            Component.literal("右键打开：选择老吴音频拱火，或自定义猫的属性"))))));
 
     public static final DeferredHolder<Item, GounaiItem> GOUNAI =
             ITEMS.register("gounai", () -> new GounaiItem(new Item.Properties()
@@ -96,6 +101,7 @@ public final class ModItems {
                         output.accept(CATFOOD2.get());
                         output.accept(CATFOOD3.get());
                         output.accept(CATFOOD_CREATE.get());
+                        output.accept(LAOWU_PHONE.get());
                         output.accept(ModBlocks.MIRROR_ITEM.get());
                     })
                     .build());

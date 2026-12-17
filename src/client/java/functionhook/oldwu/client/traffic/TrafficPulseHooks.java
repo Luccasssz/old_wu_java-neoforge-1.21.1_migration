@@ -38,8 +38,11 @@ public record TrafficPulseHooks(boolean legacy, boolean simulated, boolean impac
     public static final int LEGACY_SEED = 89;
 
     public static final String SIMULATED_DRAW = "draw(" + CONTEXT + NETWORK + POINT + "DDZ)V";
-    public static final String SIMULATED_CAR = "(" + POINT + "D" + CONTEXT + LIGHT_POS
+    public static final String SIMULATED_DRAW_WITH_PARKING = "draw(" + CONTEXT + NETWORK + POINT + "DDZZZ)V";
+    private static final String SIMULATED_CAR_ARGS = POINT + "D" + CONTEXT + LIGHT_POS
         + "Lcom/mojang/blaze3d/vertex/PoseStack;L" + PACKAGE + "TrafficSimulation$Car;D)V";
+    public static final String SIMULATED_CAR = "(" + SIMULATED_CAR_ARGS;
+    public static final String SIMULATED_CAR_WITH_PARKING = "(Z" + SIMULATED_CAR_ARGS;
     public static final String FRUSTUM = CONTEXT + "frustum()Lnet/minecraft/client/renderer/culling/Frustum;";
     private static final String VISIT = NETWORK + "visit(" + POINT + "DL" + PACKAGE + "TrafficNetwork$Visitor;)V";
 
@@ -53,9 +56,8 @@ public record TrafficPulseHooks(boolean legacy, boolean simulated, boolean impac
     static TrafficPulseHooks detect(ModFile file) {
         try {
             ClassNode renderer = read(file, "WorldVehicleRenderer");
-            MethodNode draw = method(renderer, SIMULATED_DRAW);
-            boolean simulated = !calls(draw, VISIT).isEmpty()
-                && !calls(carCallback(renderer, draw, SIMULATED_CAR), FRUSTUM).isEmpty()
+            boolean simulated = (hasSimulatedRenderer(renderer, SIMULATED_DRAW, SIMULATED_CAR)
+                || hasSimulatedRenderer(renderer, SIMULATED_DRAW_WITH_PARKING, SIMULATED_CAR_WITH_PARKING))
                 && hasSimulationFields(file);
             boolean legacy = !simulated && hasLegacyHooks(file, renderer);
             boolean impacts = (simulated || legacy)
@@ -65,6 +67,12 @@ public record TrafficPulseHooks(boolean legacy, boolean simulated, boolean impac
             LogUtils.getLogger().warn("Could not inspect TrafficPulse hooks", error);
             return NONE;
         }
+    }
+
+    private static boolean hasSimulatedRenderer(ClassNode renderer, String drawSelector, String callbackDescriptor) {
+        MethodNode draw = method(renderer, drawSelector);
+        return !calls(draw, VISIT).isEmpty()
+            && !calls(carCallback(renderer, draw, callbackDescriptor), FRUSTUM).isEmpty();
     }
 
     private static boolean hasLegacyHooks(ModFile file, ClassNode renderer) throws IOException {

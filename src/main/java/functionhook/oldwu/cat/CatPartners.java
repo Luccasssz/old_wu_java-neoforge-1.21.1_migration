@@ -39,6 +39,10 @@ public final class CatPartners {
 	public static final EntityDataAccessor<Integer> LEVEL = SynchedEntityData.defineId(Cat.class, EntityDataSerializers.INT);
 	/** 当前经验值（0 ~ 升级所需经验）。 */
 	public static final EntityDataAccessor<Integer> EXP = SynchedEntityData.defineId(Cat.class, EntityDataSerializers.INT);
+	/** 手机拱火引发的对峙、战斗或回血。 */
+	public static final EntityDataAccessor<Boolean> PHONE_INCITED = SynchedEntityData.defineId(Cat.class, EntityDataSerializers.BOOLEAN);
+	/** 手机对峙剩余 tick。 */
+	public static final EntityDataAccessor<Integer> PHONE_STANDOFF_TIMER = SynchedEntityData.defineId(Cat.class, EntityDataSerializers.INT);
 
 	private CatPartners() {
 	}
@@ -67,13 +71,30 @@ public final class CatPartners {
 	public static void initAccessors() {
 		if (PARTNER_UUID == null || STATE == null || ATTACK_COOLDOWN == null || FLAT_TIMER == null || PAIRING_TIMER == null
 				|| GOOD_VALUE == null || HITGROUND_TIMER == null || HITGROUND_COOLDOWN == null || HITGROUND_ANIM_TICK == null
-				|| WAS_MAODIE == null || LEVEL == null || EXP == null) {
+				|| WAS_MAODIE == null || LEVEL == null || EXP == null
+				|| PHONE_INCITED == null || PHONE_STANDOFF_TIMER == null) {
 			throw new IllegalStateException("Cat data accessors not initialized");
 		}
 	}
 
 	public static boolean getWasMaodie(Cat cat) {
 		return cat.getEntityData().get(WAS_MAODIE);
+	}
+
+	public static boolean isPhoneIncited(Cat cat) {
+		return cat.getEntityData().get(PHONE_INCITED);
+	}
+
+	public static void setPhoneIncited(Cat cat, boolean value) {
+		cat.getEntityData().set(PHONE_INCITED, value);
+	}
+
+	public static int getPhoneStandoffTimer(Cat cat) {
+		return cat.getEntityData().get(PHONE_STANDOFF_TIMER);
+	}
+
+	public static void setPhoneStandoffTimer(Cat cat, int value) {
+		cat.getEntityData().set(PHONE_STANDOFF_TIMER, value);
 	}
 
 	public static void setWasMaodie(Cat cat, boolean value) {

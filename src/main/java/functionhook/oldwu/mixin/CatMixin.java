@@ -106,6 +106,8 @@ public abstract class CatMixin implements AiGoalsHolder, ContactOwner {
         entityData.define(CatPartners.WAS_MAODIE, false);
         entityData.define(CatPartners.LEVEL, CatLeveling.BASE_LEVEL);
         entityData.define(CatPartners.EXP, 0);
+        entityData.define(CatPartners.PHONE_INCITED, false);
+        entityData.define(CatPartners.PHONE_STANDOFF_TIMER, 0);
     }
 
     @Inject(method = "customServerAiStep", at = @At("TAIL"))

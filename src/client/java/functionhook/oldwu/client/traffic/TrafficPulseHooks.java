@@ -39,10 +39,16 @@ public record TrafficPulseHooks(boolean legacy, boolean simulated, boolean impac
 
     public static final String SIMULATED_DRAW = "draw(" + CONTEXT + NETWORK + POINT + "DDZ)V";
     public static final String SIMULATED_DRAW_WITH_PARKING = "draw(" + CONTEXT + NETWORK + POINT + "DDZZZ)V";
-    private static final String SIMULATED_CAR_ARGS = POINT + "D" + CONTEXT + LIGHT_POS
-        + "Lcom/mojang/blaze3d/vertex/PoseStack;L" + PACKAGE + "TrafficSimulation$Car;D)V";
+    private static final String LOD_VEHICLES = "L" + PACKAGE + "HelianVehicles;";
+    public static final String SIMULATED_DRAW_WITH_LOD = "draw(" + CONTEXT + NETWORK + POINT
+        + "DDZZZDLorg/joml/Matrix4f;" + LOD_VEHICLES + ")V";
+    private static final String SIMULATED_CAR_TAIL =
+        "Lcom/mojang/blaze3d/vertex/PoseStack;L" + PACKAGE + "TrafficSimulation$Car;D)V";
+    private static final String SIMULATED_CAR_ARGS = POINT + "D" + CONTEXT + LIGHT_POS + SIMULATED_CAR_TAIL;
     public static final String SIMULATED_CAR = "(" + SIMULATED_CAR_ARGS;
     public static final String SIMULATED_CAR_WITH_PARKING = "(Z" + SIMULATED_CAR_ARGS;
+    public static final String SIMULATED_CAR_WITH_LOD = "(Z" + POINT + "DD" + CONTEXT + LIGHT_POS
+        + NETWORK + "D" + LOD_VEHICLES + SIMULATED_CAR_TAIL;
     public static final String FRUSTUM = CONTEXT + "frustum()Lnet/minecraft/client/renderer/culling/Frustum;";
     private static final String VISIT = NETWORK + "visit(" + POINT + "DL" + PACKAGE + "TrafficNetwork$Visitor;)V";
 
@@ -57,7 +63,8 @@ public record TrafficPulseHooks(boolean legacy, boolean simulated, boolean impac
         try {
             ClassNode renderer = read(file, "WorldVehicleRenderer");
             boolean simulated = (hasSimulatedRenderer(renderer, SIMULATED_DRAW, SIMULATED_CAR)
-                || hasSimulatedRenderer(renderer, SIMULATED_DRAW_WITH_PARKING, SIMULATED_CAR_WITH_PARKING))
+                || hasSimulatedRenderer(renderer, SIMULATED_DRAW_WITH_PARKING, SIMULATED_CAR_WITH_PARKING)
+                || hasSimulatedRenderer(renderer, SIMULATED_DRAW_WITH_LOD, SIMULATED_CAR_WITH_LOD))
                 && hasSimulationFields(file);
             boolean legacy = !simulated && hasLegacyHooks(file, renderer);
             boolean impacts = (simulated || legacy)
